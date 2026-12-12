@@ -1,0 +1,29 @@
+{
+  "name": "@swarm-deploy/downward-otel",
+  "version": "0.1.0",
+  "description": "OpenTelemetry resource detector for Docker Swarm Downward metadata",
+  "type": "commonjs",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": ["index.js", "index.d.ts"],
+  "scripts": {
+    "test": "sh test/package.sh"
+  },
+  "dependencies": {
+    "@swarm-deploy/downward": "0.1.0"
+  },
+  "peerDependencies": {
+    "@opentelemetry/resources": "^2.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/swarm-deploy/downward-otel.git",
+    "directory": "node"
+  }
+}
