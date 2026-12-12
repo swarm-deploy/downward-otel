@@ -11,8 +11,6 @@ permissions:
 jobs:
   test:
     uses: ./.github/workflows/node.yml
-    with:
-      use-registry-sdk: true
 
   publish:
     needs: test

@@ -6,12 +6,11 @@ if [ "$#" -gt 1 ]; then
   exit 2
 fi
 
-sdk_source=
 if [ "$#" -eq 1 ]; then
   sdk_source=$(cd "$1" && pwd)
 fi
 cd "$(dirname "$0")/.."
-if [ -z "$sdk_source" ]; then
+if [ "$#" -eq 0 ]; then
   sdk_source=$(node -p "'@swarm-deploy/downward@' + require('./package.json').dependencies['@swarm-deploy/downward']")
 fi
 work=$(mktemp -d)
@@ -39,12 +38,16 @@ NODE
 
 sdk_archive=$(node -p "require('./sdk-pack.json')[0].filename")
 detector_archive=$(node -p "require('./detector-pack.json')[0].filename")
-npm install --package-lock-only --ignore-scripts --no-audit --no-fund "./$sdk_archive" "./$detector_archive"
+if [ "$#" -eq 1 ]; then
+  set -- "./$sdk_archive"
+fi
+npm install --package-lock-only --ignore-scripts --no-audit --no-fund "./$detector_archive" "$@"
 npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
-env -i PATH="$PATH" node <<'NODE'
+env -i PATH="$PATH" node - "$@" <<'NODE'
 const assert = require('node:assert/strict');
 const { createRequire } = require('node:module');
+const localSDK = process.argv[2];
 const [sdk] = require('./sdk-pack.json');
 const [detector] = require('./detector-pack.json');
 const { packages } = require('./package-lock.json');
@@ -60,7 +63,12 @@ for (const [path, entry] of Object.entries(fixturePackages)) {
 for (const pack of [sdk, detector]) {
   const entry = packages[`node_modules/${pack.name}`];
   assert.equal(entry.version, pack.version);
-  assert.equal(entry.resolved, `file:${pack.filename}`);
+  if (pack === sdk && !localSDK) {
+    assert.equal(Object.hasOwn(packages[''].dependencies, sdk.name), false);
+    assert.match(entry.resolved, /^https:/);
+  } else {
+    assert.equal(entry.resolved, `file:${pack.filename}`);
+  }
   assert.equal(entry.integrity, pack.integrity);
 }
 const detectorRequire = createRequire(require.resolve(detector.name));

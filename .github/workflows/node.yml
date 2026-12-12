@@ -5,17 +5,14 @@ on:
     paths:
       - 'node/**'
       - '.github/workflows/node.yml'
+      - '.github/workflows/node-publish.yml'
   pull_request:
     paths:
       - 'node/**'
       - '.github/workflows/node.yml'
+      - '.github/workflows/node-publish.yml'
   workflow_dispatch:
   workflow_call:
-    inputs:
-      use-registry-sdk:
-        description: Test against the published Downward npm dependency
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -27,40 +24,12 @@ jobs:
       - name: Checkout detector
         uses: actions/checkout@v5
         with:
-          path: detector
           persist-credentials: false
 
-      - name: Read the pinned SDK commit
-        if: ${{ !inputs.use-registry-sdk }}
-        id: sdk
+      - name: Test with the published SDK on Node.js 24 Alpine
         run: |
-          sdk_commit=$(cat detector/node/test/downward-sdk.ref)
-          if [[ ! "$sdk_commit" =~ ^[0-9a-f]{40}$ ]]; then
-            echo 'Expected a full swarm-deploy/downward commit SHA in node/test/downward-sdk.ref.' >&2
-            exit 1
-          fi
-          echo "commit=$sdk_commit" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout SDK
-        if: ${{ !inputs.use-registry-sdk }}
-        uses: actions/checkout@v5
-        with:
-          repository: swarm-deploy/downward
-          ref: ${{ steps.sdk.outputs.commit }}
-          path: downward-sdk
-          persist-credentials: false
-
-      - name: Test installed packages on Node.js 24 Alpine
-        env:
-          SDK_COMMIT: ${{ steps.sdk.outputs.commit }}
-        run: |
-          sdk_args=()
-          if [[ -n "$SDK_COMMIT" ]]; then
-            test "$(git -C downward-sdk rev-parse HEAD)" = "$SDK_COMMIT"
-            sdk_args=(/src/downward-sdk/node)
-          fi
-          docker run --rm -v "$PWD:/src:ro" -w /src/detector/node node:24-alpine sh -ec '
+          docker run --rm -v "$PWD:/src:ro" -w /src/node node:24-alpine sh -ec '
             node --version
             npm --version
-            npm test -- "$@"
-          ' sh "${sdk_args[@]}"
+            npm test
+          '

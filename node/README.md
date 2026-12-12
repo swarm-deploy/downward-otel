@@ -25,27 +25,20 @@ an invalid task slot. `detectResources()` skips the failed detector.
 
 ## Checks
 
-Run this command from the detector repository root. Mount a checkout of
-`swarm-deploy/downward` containing the Node.js SDK version declared in
-[`package.json`](package.json).
+Run `npm test` from `node/` or run the same check as CI from the repository root.
 
 ```sh
-docker run --rm \
-  -v "$PWD:/src/detector:ro" \
-  -v "/path/to/downward:/src/downward-sdk:ro" \
-  -w /src/detector/node node:24-alpine \
-  npm test -- /src/downward-sdk/node
+docker run --rm -v "$PWD:/src:ro" -w /src/node node:24-alpine npm test
 ```
 
-The command packs the SDK and detector, installs both into a temporary
-CommonJS project, runs the detector and span-export tests, and checks both
-packages' TypeScript declarations. The consumer fixture locks its OpenTelemetry
-and TypeScript dependencies.
+The test installs the packed detector into a temporary CommonJS project.
+npm resolves `@swarm-deploy/downward` from the exact version in the detector's
+manifest. The test verifies the SDK archive integrity, runs the detector and
+span-export tests, and checks both packages' TypeScript declarations.
 
-Pull request CI builds the SDK from the immutable `swarm-deploy/downward`
-commit in `node/test/downward-sdk.ref`. Update this pin alongside the SDK
-dependency version. To test against the exact published SDK dependency,
-run `npm test` from `node/` without a checkout argument.
+To test local SDK changes before publishing, run
+`npm test -- /path/to/downward/node` from `node/`. The local SDK version must
+match the detector's dependency.
 
 ## npm releases
 
